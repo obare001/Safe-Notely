@@ -119,20 +119,30 @@ import { Request, Response, NextFunction } from 'express';
  * Register a new user
  */
 export const registerUser = async (req: Request, res: Response, next: NextFunction) => {
+  console.log("Register endpoint hit"); // ✅ log request hit
+  console.log("Request body:", req.body); // ✅ log request data
+
   try {
     const { firstName, lastName, username, email, password } = req.body;
 
     if (![firstName, lastName, username, email, password].every(nonEmpty)) {
+      console.log("Validation failed: missing fields"); // log validation
       return res.status(400).json({ error: 'All fields are required' });
     }
 
-    if (!isEmail(email)) return res.status(400).json({ error: 'Invalid email' });
+    if (!isEmail(email)) {
+      console.log("Validation failed: invalid email");
+      return res.status(400).json({ error: 'Invalid email' });
+    }
 
     const exists = await prisma.user.findFirst({
       where: { OR: [{ email }, { username }] },
     });
 
-    if (exists) return res.status(409).json({ error: 'Email or username already in use' });
+    if (exists) {
+      console.log("User already exists:", exists);
+      return res.status(409).json({ error: 'Email or username already in use' });
+    }
 
     const passwordHash = await hashPassword(password);
 
@@ -141,11 +151,14 @@ export const registerUser = async (req: Request, res: Response, next: NextFuncti
       select: { id: true, firstName: true, lastName: true, username: true, email: true, avatar: true }
     });
 
-    res.status(201).json({ user });
+    console.log("User created:", user); // ✅ log created user
+    res.status(201).json({ message: 'Registration successful', user });
   } catch (err) {
+    console.error("Error in registerUser:", err);
     next(err);
   }
 };
+
 
 /**
  * Login user
